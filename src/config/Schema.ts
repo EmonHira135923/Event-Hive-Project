@@ -44,9 +44,19 @@ CREATE TABLE IF NOT EXISTS bookings(
 );
 `;
 
+const createUserQuery = `
+INSERT INTO users(name,email,password,role)  VALUES($1,$2,$3,$4) RETURNING *;
+`;
+
+const isUserValidQuery = `
+SELECT * FROM users WHERE email = $1
+`;
+
 export const Schema = {
   startDBQuery,
   userTableQuery,
   eventsTableQuery,
   bookingsTableQuery,
+  createUserQuery,
+  isUserValidQuery,
 };

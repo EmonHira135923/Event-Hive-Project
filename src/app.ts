@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { authRoutes } from "./modules/auth/auth.routes";
 
 const app = express();
 
@@ -17,5 +18,7 @@ app.get("/", (req, res) => {
     message: "This is Event Hive Project",
   });
 });
+
+app.use("/api/v1/auth", authRoutes);
 
 export default app;
