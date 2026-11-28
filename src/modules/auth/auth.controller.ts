@@ -45,5 +45,4 @@ const userLogin: RequestHandler = async (req, res) => {
 export const authController = {
   userRegister,
   userLogin,
-  getAllUser,
 };
