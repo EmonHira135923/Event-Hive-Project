@@ -135,7 +135,7 @@ const verifyToken: RequestHandler = async (req, res, next) => {
 const verifyRoles = (...roles: string[]): RequestHandler => {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {
-      res.status(403).json({
+      return res.status(403).json({
         success: false,
         message: "caller is not an organizer",
       });

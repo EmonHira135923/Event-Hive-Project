@@ -65,6 +65,17 @@ SELECT * FROM events
 WHERE title ILIKE $1 OR description ILIKE $1
 ORDER BY created_at DESC
 `;
+const getSingleEventQuery = `
+SELECT events. *,
+users.id AS organizer_user_id,
+users.name AS organizer_name,
+users.email AS organizer_email
+FROM events
+JOIN users
+ON events.organizer_id = users.id
+WHERE events.id = $1
+`;
+
 
 export const Schema = {
   startDBQuery,
@@ -75,5 +86,6 @@ export const Schema = {
   isUserValidQuery,
   createEventsQuery,
   getAllEventsQuery,
-  searchGetAllEventsQuery
+  searchGetAllEventsQuery,
+  getSingleEventQuery,
 };

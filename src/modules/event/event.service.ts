@@ -38,4 +38,13 @@ const getEventFromDB = async (search?: string) => {
   return result;
 };
 
-export const eventsService = { createEventIntoDB, getEventFromDB };
+const getSingleEventsFromDB = async (id: number) => {
+  const result = await pool.query(Schema.getSingleEventQuery, [id]);
+  return result;
+};
+
+export const eventsService = {
+  createEventIntoDB,
+  getEventFromDB,
+  getSingleEventsFromDB,
+};

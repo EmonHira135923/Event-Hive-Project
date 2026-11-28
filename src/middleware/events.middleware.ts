@@ -18,6 +18,7 @@ const createEvents: RequestHandler = async (req, res, next) => {
       location.trim() === "" ||
       typeof total_seats !== "number" ||
       total_seats <= 0 ||
+      !Number.isInteger(total_seats) ||
       typeof price !== "number" ||
       price < 0
     ) {

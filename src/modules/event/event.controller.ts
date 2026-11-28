@@ -41,4 +41,62 @@ const getAllEvents: RequestHandler = async (req, res) => {
   }
 };
 
-export const eventController = { createEvents, getAllEvents };
+const getSingleEvents: RequestHandler = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (Number.isInteger(!id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Event ID",
+      });
+    }
+
+    const result = await eventsService.getSingleEventsFromDB(id);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Event Not Found",
+      });
+    }
+
+    const event = result.rows[0];
+
+    const eventData = {
+      id: event.id,
+      title: event.title,
+      description: event.description,
+      category: event.category,
+      date: event.date,
+      location: event.location,
+      total_seats: event.total_seats,
+      available_seats: event.available_seats,
+      price: event.price,
+      organizer_id: event.organizer_id,
+
+      organizer: {
+        id: event.organizer_user_id,
+        name: event.organizer_name,
+        email: event.organizer_email,
+      },
+
+      created_at: event.created_at,
+      updated_at: event.updated_at,
+    };
+
+    res.status(200).json({
+      success: true,
+      message: "Event retrieved successfully",
+      data: eventData,
+    });
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error.message : "Internal Server Error";
+    res.status(500).json({
+      success: false,
+      message: err,
+    });
+  }
+};
+
+export const eventController = { createEvents, getAllEvents, getSingleEvents };
