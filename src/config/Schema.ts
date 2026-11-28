@@ -2,6 +2,51 @@ const startDBQuery = `
     SELECT NOW()
 `;
 
+const userTableQuery = `
+CREATE TABLE IF NOT EXISTS users(
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(200)  NOT NULL,
+  email VARCHAR(250) UNIQUE  NOT NULL,
+  password VARCHAR(300) NOT NULL,
+  role VARCHAR(100) NOT NULL CHECK(role IN ('attendee','organizer')) DEFAULT 'attendee',
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+`;
+
+const eventsTableQuery = `
+CREATE TABLE IF NOT EXISTS events(
+  id SERIAL PRIMARY KEY,
+  organizer_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title VARCHAR(200)  NOT NULL,
+  description VARCHAR(500)  NOT NULL,
+  category VARCHAR(200)  NOT NULL,
+  date TIMESTAMP NOT NULL,
+  location VARCHAR(100) NOT NULL,
+  total_seats INT NOT NULL CHECK (total_seats > 0),
+  available_seats INT NOT NULL CHECK (available_seats >=0 AND available_seats <= total_seats),
+  price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+`;
+
+const bookingsTableQuery = `
+CREATE TABLE IF NOT EXISTS bookings(
+  id SERIAL PRIMARY KEY,
+  event_id INT NOT NULL  REFERENCES events(id) ON DELETE CASCADE,
+  attendee_id INT NOT NULL  REFERENCES users(id) ON DELETE CASCADE,
+  tickets_booked INT NOT NULL CHECK (tickets_booked > 0),
+  total_price NUMERIC(10, 2) NOT NULL CHECK (total_price >= 0),
+  status VARCHAR(100) NOT NULL CHECK (status IN ('confirmed','cancelled')) DEFAULT 'confirmed',
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+`;
+
 export const Schema = {
   startDBQuery,
+  userTableQuery,
+  eventsTableQuery,
+  bookingsTableQuery,
 };
