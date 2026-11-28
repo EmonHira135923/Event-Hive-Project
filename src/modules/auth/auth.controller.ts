@@ -23,7 +23,7 @@ const userRegister: RequestHandler = async (req, res) => {
 const userLogin: RequestHandler = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const { user, token } = await authService.loginUserIntoDB(email, password);
+    const { user, token } = await authService.loginUserIntoDB(email);
     res.status(200).json({
       success: true,
       message: "Login successful",

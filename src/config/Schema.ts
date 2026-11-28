@@ -9,8 +9,8 @@ CREATE TABLE IF NOT EXISTS users(
   email VARCHAR(250) UNIQUE  NOT NULL,
   password VARCHAR(300) NOT NULL,
   role VARCHAR(100) NOT NULL CHECK(role IN ('attendee','organizer')) DEFAULT 'attendee',
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 `;
 
@@ -26,8 +26,8 @@ CREATE TABLE IF NOT EXISTS events(
   total_seats INT NOT NULL CHECK (total_seats > 0),
   available_seats INT NOT NULL CHECK (available_seats >=0 AND available_seats <= total_seats),
   price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 `;
 
@@ -39,8 +39,8 @@ CREATE TABLE IF NOT EXISTS bookings(
   tickets_booked INT NOT NULL CHECK (tickets_booked > 0),
   total_price NUMERIC(10, 2) NOT NULL CHECK (total_price >= 0),
   status VARCHAR(100) NOT NULL CHECK (status IN ('confirmed','cancelled')) DEFAULT 'confirmed',
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 `;
 
@@ -52,6 +52,20 @@ const isUserValidQuery = `
 SELECT * FROM users WHERE email = $1
 `;
 
+const createEventsQuery = `
+INSERT INTO events(organizer_id,title,description,category,date,location,total_seats,available_seats,price) VALUES($1,$2,$3,$4,$5,$6,$7,$7,$8) RETURNING *;
+`;
+
+const getAllEventsQuery = `
+SELECT * FROM events 
+ORDER BY created_at DESC
+`;
+const searchGetAllEventsQuery = `
+SELECT * FROM events
+WHERE title ILIKE $1 OR description ILIKE $1
+ORDER BY created_at DESC
+`;
+
 export const Schema = {
   startDBQuery,
   userTableQuery,
@@ -59,4 +73,7 @@ export const Schema = {
   bookingsTableQuery,
   createUserQuery,
   isUserValidQuery,
+  createEventsQuery,
+  getAllEventsQuery,
+  searchGetAllEventsQuery
 };

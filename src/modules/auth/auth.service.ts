@@ -17,7 +17,7 @@ const createUserIntoDB = async (payload: IUser) => {
   return result;
 };
 
-const loginUserIntoDB = async (email: string, password: string) => {
+const loginUserIntoDB = async (email: string) => {
   const isUserValid = await pool.query(Schema.isUserValidQuery, [email]);
   const isUser = isUserValid.rows[0];
 
@@ -29,7 +29,6 @@ const loginUserIntoDB = async (email: string, password: string) => {
   };
 
   const token = jwtHelper.generateToken(user);
-  const refreshToken = jwtHelper.generateToken(user);
 
   return { user, token };
 };

@@ -1,8 +1,7 @@
-import type { RequestHandler } from "express";
+import type { NextFunction, RequestHandler, Request, Response } from "express";
 import { pool } from "../config/db";
 import { Schema } from "../config/Schema";
 import { passwordHelper } from "../utils/passwordHashing";
-import { resolve } from "node:dns";
 import { jwtHelper } from "../utils/jwtHelper";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -124,16 +123,30 @@ const verifyToken: RequestHandler = async (req, res, next) => {
     }
 
     req.user = decoded;
-
-    console.log(req.user);
     next();
   } catch (error) {
-    next(error);
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or Expired Token",
+    });
   }
+};
+
+const verifyRoles = (...roles: string[]): RequestHandler => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      res.status(403).json({
+        success: false,
+        message: "caller is not an organizer",
+      });
+    }
+    next();
+  };
 };
 
 export const authMiddleware = {
   signUpError,
   loginError,
   verifyToken,
+  verifyRoles,
 };

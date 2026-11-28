@@ -11,6 +11,8 @@ export const pool = new Pool({
 export const startDB = async () => {
   const time = await pool.query(Schema.startDBQuery);
   await pool.query(Schema.userTableQuery);
+  await pool.query(Schema.eventsTableQuery);
   console.log(`Event Hive Project is runnings on port: ${time.rows[0].now} `);
   console.log("User Table Created!!!!");
+  console.log("Event Table Created!!!!");
 };
