@@ -4,11 +4,11 @@ export interface IEvent {
   title: string;
   description: string;
   category: string;
-  date: Date;
+  date: Date | string;
   location: string;
   total_seats: number;
   available_seats: number;
-  price: string;
+  price: string | number;
   created_at: Date;
   updated_at: Date;
 }

@@ -1,7 +1,43 @@
 import { pool } from "../../config/db";
 import { Schema } from "../../config/Schema";
+import { AppError } from "../../utils/AppError";
 import type { IEvent } from "./event.interface";
+
+const isValidDate = (value: string) => {
+  if (Number.isNaN(Date.parse(value))) {
+    return false;
+  }
+
+  const dateOnly = value.slice(0, 10);
+  const date = new Date(dateOnly);
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === dateOnly
+  );
+};
+
 const createEventIntoDB = async (payload: IEvent) => {
+  if (
+    !payload ||
+    typeof payload.title !== "string" ||
+    payload.title.trim() === "" ||
+    typeof payload.description !== "string" ||
+    payload.description.trim() === "" ||
+    typeof payload.category !== "string" ||
+    payload.category.trim() === "" ||
+    typeof payload.date !== "string" ||
+    !isValidDate(payload.date) ||
+    typeof payload.location !== "string" ||
+    payload.location.trim() === "" ||
+    typeof payload.total_seats !== "number" ||
+    !Number.isInteger(payload.total_seats) ||
+    payload.total_seats <= 0 ||
+    typeof payload.price !== "number" ||
+    payload.price < 0
+  ) {
+    throw new AppError("Validation Error", 400);
+  }
+
   const {
     organizer_id,
     title,
@@ -39,7 +75,14 @@ const getEventFromDB = async (search?: string) => {
 };
 
 const getSingleEventsFromDB = async (id: number) => {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid id", 400);
+  }
+
   const result = await pool.query(Schema.getSingleEventQuery, [id]);
+  if (result.rowCount === 0) {
+    throw new AppError("Event not found", 404);
+  }
   return result;
 };
 
@@ -48,21 +91,15 @@ const updateEventsFromDB = async (
   id: number,
   organizerId: number,
 ) => {
-  const eventResult = await pool.query(
-    "SELECT organizer_id FROM events WHERE id = $1",
-    [id],
-  );
-
-  if (eventResult.rowCount === 0) {
-    return { status: "not_found" as const };
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid id", 400);
   }
 
-  const event = eventResult.rows[0];
-  if (Number(event.organizer_id) !== organizerId) {
-    return { status: "forbidden" as const };
+  if (!payload) {
+    throw new AppError("Validation Error", 400);
   }
 
-  const fields = [
+  const allowedFields = [
     "title",
     "description",
     "category",
@@ -70,67 +107,104 @@ const updateEventsFromDB = async (
     "location",
     "total_seats",
     "price",
-  ] as const;
-  const values: (string | number | Date)[] = [];
-  const setParts: string[] = [];
-
-  for (const field of fields) {
-    if (field in payload) {
-      values.push(payload[field]!);
-      setParts.push(`${field} = $${values.length}`);
-    }
+  ];
+  const fields = Object.keys(payload);
+  if (
+    fields.length === 0 ||
+    fields.some((field) => !allowedFields.includes(field))
+  ) {
+    throw new AppError("Validation Error", 400);
   }
 
+  if (
+    ("title" in payload &&
+      (typeof payload.title !== "string" || payload.title.trim() === "")) ||
+    ("description" in payload &&
+      (typeof payload.description !== "string" ||
+        payload.description.trim() === "")) ||
+    ("category" in payload &&
+      (typeof payload.category !== "string" ||
+        payload.category.trim() === "")) ||
+    ("date" in payload &&
+      (typeof payload.date !== "string" || !isValidDate(payload.date))) ||
+    ("location" in payload &&
+      (typeof payload.location !== "string" ||
+        payload.location.trim() === "")) ||
+    ("total_seats" in payload &&
+      (typeof payload.total_seats !== "number" ||
+        !Number.isInteger(payload.total_seats) ||
+        payload.total_seats <= 0)) ||
+    ("price" in payload &&
+      (typeof payload.price !== "number" || payload.price < 0))
+  ) {
+    throw new AppError("Validation Error", 400);
+  }
+
+  const eventResult = await pool.query(Schema.findEventByIDQuery, [id]);
+  if (eventResult.rowCount === 0) {
+    throw new AppError("Event not found", 404);
+  }
+  if (Number(eventResult.rows[0].organizer_id) !== Number(organizerId)) {
+    throw new AppError("Not the owner", 403);
+  }
+
+  const updatePayload = { ...payload };
   if ("total_seats" in payload) {
-    const soldResult = await pool.query(
-      `
-        SELECT COALESCE(SUM(tickets_booked), 0) AS sold
-        FROM bookings
-        WHERE event_id = $1 AND status = 'confirmed'
-      `,
-      [id],
-    );
+    const soldResult = await pool.query(Schema.getConfirmedTicketsQuery, [id]);
     const availableSeats =
       Number(payload.total_seats) - Number(soldResult.rows[0].sold);
-
     if (availableSeats < 0) {
-      return { status: "insufficient_seats" as const };
+      throw new AppError(
+        "total_seats below tickets sold",
+        400,
+      );
     }
-
-    values.push(availableSeats);
-    setParts.push(`available_seats = $${values.length}`);
+    updatePayload.available_seats = availableSeats;
   }
 
-  values.push(id);
-  values.push(organizerId);
-
-  const query = `
-    UPDATE events
-    SET ${setParts.join(", ")}, updated_at = NOW()
-    WHERE id = $${values.length - 1} AND organizer_id = $${values.length}
-    RETURNING *;
-  `;
-
-  const result = await pool.query(query, values);
+  const result = await pool.query(Schema.updateEventQuery, [
+    updatePayload.title ?? null,
+    updatePayload.description ?? null,
+    updatePayload.category ?? null,
+    updatePayload.date ?? null,
+    updatePayload.location ?? null,
+    updatePayload.total_seats ?? null,
+    updatePayload.available_seats ?? null,
+    updatePayload.price ?? null,
+    id,
+    organizerId,
+  ]);
   if (result.rowCount === 0) {
-    return { status: "not_found" as const };
+    throw new AppError("Event not found", 404);
   }
-  return { status: "updated" as const, result };
+  return result;
 };
 
-const deleteEvents = async (id: number) => {
+const deleteEvents = async (id: number, organizerId: number) => {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid id", 400);
+  }
+
+  const eventResult = await pool.query(Schema.findEventByIDQuery, [id]);
+  if (eventResult.rowCount === 0) {
+    throw new AppError("Event not found", 404);
+  }
+  if (Number(eventResult.rows[0].organizer_id) !== Number(organizerId)) {
+    throw new AppError("Not the owner", 403);
+  }
+
   const bookingsResult = await pool.query(Schema.hasConfirmedBookingsQuery, [
     id,
   ]);
-  if (bookingsResult.rows[0].has_confirmed_bookings) {
-    return { status: "confirmed_bookings" as const };
+  if (bookingsResult.rows.length > 0) {
+    throw new AppError("Event has confirmed bookings", 400);
   }
 
   const result = await pool.query(Schema.deleteEventQuery, [id]);
   if (result.rowCount === 0) {
-    return { status: "not_found" as const };
+    throw new AppError("Event not found", 404);
   }
-  return { status: "deleted" as const };
+  return result;
 };
 
 export const eventsService = {

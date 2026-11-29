@@ -76,22 +76,51 @@ ON events.organizer_id = users.id
 WHERE events.id = $1
 `;
 
+const updateEventQuery = `
+UPDATE events
+SET
+  title = COALESCE($1, title),
+  description = COALESCE($2, description),
+  category = COALESCE($3, category),
+  date = COALESCE($4, date),
+  location = COALESCE($5, location),
+  total_seats = COALESCE($6, total_seats),
+  available_seats = COALESCE($7, available_seats),
+  price = COALESCE($8, price),
+  updated_at = NOW()
+WHERE id = $9 AND organizer_id = $10
+RETURNING *;
+`;
+
 const deleteEventQuery = `
 DELETE FROM events
 WHERE id = $1
 `;
 
 const hasConfirmedBookingsQuery = `
-SELECT EXISTS (
-  SELECT 1
-  FROM bookings
-  WHERE event_id = $1 AND status = 'confirmed'
-) AS has_confirmed_bookings
+SELECT id
+FROM bookings
+WHERE event_id = $1 AND status = 'confirmed'
+LIMIT 1
 `;
 
-const createBookingsQuery = `
+const getConfirmedTicketsQuery = `
+SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+FROM bookings
+WHERE event_id = $1 AND status = 'confirmed'
+`;
+
+const createBookingQuery = `
+WITH updated_event AS (
+  UPDATE events
+  SET available_seats = available_seats - $1,
+  updated_at = NOW()
+  WHERE id = $2 AND available_seats >= $1
+  RETURNING id, price
+)
 INSERT INTO bookings(event_id,attendee_id,tickets_booked,total_price,status)
-VALUES($1,$2,$3,$4,$5)
+SELECT id, $3, $1, price * $1, 'confirmed'
+FROM updated_event
 RETURNING *;
 `;
 
@@ -100,35 +129,52 @@ SELECT * FROM events
 WHERE id = $1
 `;
 
-const updateAvailableSeatsQuery = `
-  UPDATE events
-  SET
-    available_seats = available_seats - $1,
-    updated_at = NOW()
-  WHERE id = $2
-  RETURNING *;
-`;
-
 const getAllBookingQuery = `
   SELECT
-    bookings.id,
-    bookings.tickets_booked,
-    bookings.total_price,
-    bookings.status,
-    bookings.created_at,
+  bookings.id,
+  bookings.tickets_booked,
+  bookings.total_price,
+  bookings.status,
+  bookings.created_at,
 
-    events.id AS event_id,
-    events.title AS event_title,
-    events.date AS event_date,
-    events.location AS event_location
+  events.id AS event_id,
+  events.title AS event_title,
+  events.date AS event_date,
+  events.location AS event_location
 
   FROM bookings
   JOIN events
-    ON bookings.event_id = events.id
-
+  ON bookings.event_id = events.id
   WHERE bookings.attendee_id = $1
 
   ORDER BY bookings.created_at DESC;
+`;
+
+const findBookingByIDQuery = `
+SELECT * FROM bookings
+WHERE id = $1
+`;
+
+
+const cancelBookingQuery = `
+WITH cancelled_booking AS (
+  UPDATE bookings
+  SET status = 'cancelled',
+  updated_at = NOW()
+  WHERE id = $1 AND status = 'confirmed'
+  RETURNING *
+),
+restored_event AS (
+  UPDATE events
+  SET available_seats = events.available_seats + cancelled_booking.tickets_booked,
+  updated_at = NOW()
+  FROM cancelled_booking
+  WHERE events.id = cancelled_booking.event_id
+  RETURNING events.id
+)
+SELECT cancelled_booking.*
+FROM cancelled_booking
+JOIN restored_event ON restored_event.id = cancelled_booking.event_id;
 `;
 
 export const Schema = {
@@ -142,10 +188,13 @@ export const Schema = {
   getAllEventsQuery,
   searchGetAllEventsQuery,
   getSingleEventQuery,
+  updateEventQuery,
   deleteEventQuery,
   hasConfirmedBookingsQuery,
-  createBookingsQuery,
+  getConfirmedTicketsQuery,
+  createBookingQuery,
   findEventByIDQuery,
-  updateAvailableSeatsQuery,
   getAllBookingQuery,
+  findBookingByIDQuery,
+  cancelBookingQuery,
 };

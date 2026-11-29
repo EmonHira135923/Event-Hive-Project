@@ -1,30 +1,30 @@
 import type { RequestHandler } from "express";
 import { authService } from "./auth.service";
+import sendResponse from "../../utils/sendResponse";
 
-const userRegister: RequestHandler = async (req, res) => {
+const userRegister: RequestHandler = async (req, res, next) => {
   try {
     const result = await authService.createUserIntoDB(req.body);
-
-    res.status(201).json({
+    sendResponse(res, {
+      status: 201,
       success: true,
       message: "User registered successfully",
       data: result.rows[0],
     });
-  } catch (err: unknown) {
-    const createError =
-      err instanceof Error ? err.message : "Something Went Wrong";
-    res.status(500).json({
-      success: false,
-      message: createError,
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const userLogin: RequestHandler = async (req, res) => {
+const userLogin: RequestHandler = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
-    const { user, token } = await authService.loginUserIntoDB(email);
-    res.status(200).json({
+    const body = req.body ?? {};
+    const { user, token } = await authService.loginUserIntoDB(
+      body.email,
+      body.password,
+    );
+    sendResponse(res, {
+      status: 200,
       success: true,
       message: "Login successful",
       data: {
@@ -32,13 +32,8 @@ const userLogin: RequestHandler = async (req, res) => {
         user,
       },
     });
-  } catch (err) {
-    const createError =
-      err instanceof Error ? err.message : "Something Went Wrong";
-    res.status(500).json({
-      success: false,
-      message: createError,
-    });
+  } catch (error) {
+    next(error);
   }
 };
 

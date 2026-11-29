@@ -1,5 +1,5 @@
 import pg from "pg";
-import config from "./index";
+import config from "./env";
 import { Schema } from "./Schema";
 
 const { Pool } = pg;

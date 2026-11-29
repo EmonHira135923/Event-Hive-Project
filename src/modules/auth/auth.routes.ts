@@ -4,7 +4,7 @@ import { authMiddleware } from "../../middleware/auth.middleware";
 
 const router = Router();
 
-router.post("/signup", authMiddleware.signUpError, authController.userRegister);
-router.post("/login",authMiddleware.loginError,authController.userLogin);
+router.post("/signup", authController.userRegister);
+router.post("/login", authController.userLogin);
 
 export const authRoutes = router;

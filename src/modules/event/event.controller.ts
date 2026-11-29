@@ -1,67 +1,44 @@
 import type { RequestHandler } from "express";
 import { eventsService } from "./event.service";
+import sendResponse from "../../utils/sendResponse";
 
-const createEvents: RequestHandler = async (req, res) => {
+const createEvents: RequestHandler = async (req, res, next) => {
   try {
     const eventData = {
       ...req.body,
       organizer_id: req.user!.id,
     };
     const result = await eventsService.createEventIntoDB(eventData);
-    res.status(201).json({
+    sendResponse(res, {
+      status: 201,
       success: true,
       message: "Event created successfully",
       data: result.rows[0],
     });
-  } catch (error: unknown) {
-    const err =
-      error instanceof Error ? error.message : "Internal Server Error";
-    res.status(500).json({
-      success: false,
-      message: err,
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const getAllEvents: RequestHandler = async (req, res) => {
+const getAllEvents: RequestHandler = async (req, res, next) => {
   try {
     const search = req.query.search as string | undefined;
     const result = await eventsService.getEventFromDB(search);
-    res.status(200).json({
+    sendResponse(res, {
+      status: 200,
       success: true,
       message: "Events retrieved successfully",
       data: result.rows ?? [],
     });
-  } catch (error: unknown) {
-    const err =
-      error instanceof Error ? error.message : "Internal Server Error";
-    res.status(500).json({
-      success: false,
-      message: err,
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const getSingleEvents: RequestHandler = async (req, res) => {
+const getSingleEvents: RequestHandler = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid Event ID",
-      });
-    }
-
     const result = await eventsService.getSingleEventsFromDB(id);
-
-    if (result.rowCount === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Event Not Found",
-      });
-    }
-
     const event = result.rows[0];
 
     const eventData = {
@@ -75,97 +52,58 @@ const getSingleEvents: RequestHandler = async (req, res) => {
       available_seats: event.available_seats,
       price: event.price,
       organizer_id: event.organizer_id,
-
       organizer: {
         id: event.organizer_user_id,
         name: event.organizer_name,
         email: event.organizer_email,
       },
-
       created_at: event.created_at,
       updated_at: event.updated_at,
     };
 
-    res.status(200).json({
+    sendResponse(res, {
+      status: 200,
       success: true,
       message: "Event retrieved successfully",
       data: eventData,
     });
-  } catch (error: unknown) {
-    const err =
-      error instanceof Error ? error.message : "Internal Server Error";
-    res.status(500).json({
-      success: false,
-      message: err,
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const updateEvents: RequestHandler = async (req, res) => {
+const updateEvents: RequestHandler = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const updateResult = await eventsService.updateEventsFromDB(
+    const result = await eventsService.updateEventsFromDB(
       req.body,
       id,
       Number(req.user!.id),
     );
-
-    if (updateResult.status === "not_found") {
-      return res.status(404).json({
-        success: false,
-        message: "Event Not Found",
-      });
-    }
-
-    if (updateResult.status === "forbidden") {
-      return res.status(403).json({
-        success: false,
-        message: "Only the event organizer can update this event",
-      });
-    }
-
-    if (updateResult.status === "insufficient_seats") {
-      return res.status(400).json({
-        success: false,
-        message: "Total seats cannot be lower than confirmed tickets sold",
-      });
-    }
-
-    res.status(200).json({
+    sendResponse(res, {
+      status: 200,
       success: true,
       message: "Event updated successfully",
-      data: updateResult.result.rows,
+      data: result.rows[0],
     });
-  } catch (error: unknown) {
-    const err =
-      error instanceof Error ? error.message : "Internal Server Error";
-    res.status(500).json({
-      success: false,
-      message: err,
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const deleteEvent: RequestHandler = async (req, res) => {
-  const id = Number(req.params.id);
-  const result = await eventsService.deleteEvents(id);
-  if (result.status === "confirmed_bookings") {
-    return res.status(400).json({
-      success: false,
-      message: "event has confirmed bookings ",
+const deleteEvent: RequestHandler = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    await eventsService.deleteEvents(id, Number(req.user!.id));
+    sendResponse(res, {
+      status: 200,
+      success: true,
+      message: "Event deleted successfully",
+      data: null,
     });
+  } catch (error) {
+    next(error);
   }
-  if (result.status === "not_found") {
-    return res.status(404).json({
-      success: false,
-      message: "event not found",
-    });
-  }
-  return res.status(200).json({
-    success: true,
-    message: "Event deleted successfully",
-    data: null,
-  });
 };
 
 export const eventController = {
