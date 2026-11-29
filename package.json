@@ -4,8 +4,9 @@
   "description": "> **Event & Ticket Booking Platform**\r >\r > *A scalable, modular backend platform for managing community events, ticket reservations with seat-count inventory, and role-based event organization.*",
   "main": "index.js",
   "scripts": {
+    "start": "node dist/server.js",
     "dev": "tsx watch ./src/server.ts",
-    "start": "./src/server.js",
+    "build": "tsup",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -20,6 +21,7 @@
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "tsc": "^2.0.4",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
