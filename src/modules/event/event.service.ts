@@ -76,7 +76,7 @@ const getEventFromDB = async (search?: string) => {
 
 const getSingleEventsFromDB = async (id: number) => {
   if (!Number.isInteger(id) || id <= 0) {
-    throw new AppError("Invalid id", 400);
+    throw new AppError("Invalid event id", 400);
   }
 
   const result = await pool.query(Schema.getSingleEventQuery, [id]);
