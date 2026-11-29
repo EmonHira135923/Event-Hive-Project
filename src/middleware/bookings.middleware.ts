@@ -26,7 +26,7 @@ const createBookings: RequestHandler = async (req, res, next) => {
       });
     }
 
-    const getEvent = await pool.query(Schema.findEventByID, [event_id]);
+    const getEvent = await pool.query(Schema.findEventByIDQuery, [event_id]);
 
     if (getEvent.rowCount === 0) {
       return res.status(404).json({

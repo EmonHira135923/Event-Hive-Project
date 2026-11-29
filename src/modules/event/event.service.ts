@@ -81,6 +81,26 @@ const updateEventsFromDB = async (
     }
   }
 
+  if ("total_seats" in payload) {
+    const soldResult = await pool.query(
+      `
+        SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+        FROM bookings
+        WHERE event_id = $1 AND status = 'confirmed'
+      `,
+      [id],
+    );
+    const availableSeats =
+      Number(payload.total_seats) - Number(soldResult.rows[0].sold);
+
+    if (availableSeats < 0) {
+      return { status: "insufficient_seats" as const };
+    }
+
+    values.push(availableSeats);
+    setParts.push(`available_seats = $${values.length}`);
+  }
+
   values.push(id);
   values.push(organizerId);
 
@@ -98,9 +118,19 @@ const updateEventsFromDB = async (
   return { status: "updated" as const, result };
 };
 
-const deleteEvents = async (id: Number) => {
+const deleteEvents = async (id: number) => {
+  const bookingsResult = await pool.query(Schema.hasConfirmedBookingsQuery, [
+    id,
+  ]);
+  if (bookingsResult.rows[0].has_confirmed_bookings) {
+    return { status: "confirmed_bookings" as const };
+  }
+
   const result = await pool.query(Schema.deleteEventQuery, [id]);
-  return result;
+  if (result.rowCount === 0) {
+    return { status: "not_found" as const };
+  }
+  return { status: "deleted" as const };
 };
 
 export const eventsService = {

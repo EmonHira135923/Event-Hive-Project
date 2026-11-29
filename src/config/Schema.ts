@@ -81,24 +81,54 @@ DELETE FROM events
 WHERE id = $1
 `;
 
+const hasConfirmedBookingsQuery = `
+SELECT EXISTS (
+  SELECT 1
+  FROM bookings
+  WHERE event_id = $1 AND status = 'confirmed'
+) AS has_confirmed_bookings
+`;
+
 const createBookingsQuery = `
 INSERT INTO bookings(event_id,attendee_id,tickets_booked,total_price,status)
 VALUES($1,$2,$3,$4,$5)
 RETURNING *;
 `;
 
-const findEventByID = `
+const findEventByIDQuery = `
 SELECT * FROM events
 WHERE id = $1
 `;
 
-const updateAvailableSeats = `
+const updateAvailableSeatsQuery = `
   UPDATE events
   SET
     available_seats = available_seats - $1,
     updated_at = NOW()
   WHERE id = $2
   RETURNING *;
+`;
+
+const getAllBookingQuery = `
+  SELECT
+    bookings.id,
+    bookings.tickets_booked,
+    bookings.total_price,
+    bookings.status,
+    bookings.created_at,
+
+    events.id AS event_id,
+    events.title AS event_title,
+    events.date AS event_date,
+    events.location AS event_location
+
+  FROM bookings
+  JOIN events
+    ON bookings.event_id = events.id
+
+  WHERE bookings.attendee_id = $1
+
+  ORDER BY bookings.created_at DESC;
 `;
 
 export const Schema = {
@@ -113,7 +143,9 @@ export const Schema = {
   searchGetAllEventsQuery,
   getSingleEventQuery,
   deleteEventQuery,
+  hasConfirmedBookingsQuery,
   createBookingsQuery,
-  findEventByID,
-  updateAvailableSeats,
+  findEventByIDQuery,
+  updateAvailableSeatsQuery,
+  getAllBookingQuery,
 };

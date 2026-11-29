@@ -124,6 +124,13 @@ const updateEvents: RequestHandler = async (req, res) => {
       });
     }
 
+    if (updateResult.status === "insufficient_seats") {
+      return res.status(400).json({
+        success: false,
+        message: "Total seats cannot be lower than confirmed tickets sold",
+      });
+    }
+
     res.status(200).json({
       success: true,
       message: "Event updated successfully",
@@ -141,17 +148,17 @@ const updateEvents: RequestHandler = async (req, res) => {
 
 const deleteEvent: RequestHandler = async (req, res) => {
   const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
+  const result = await eventsService.deleteEvents(id);
+  if (result.status === "confirmed_bookings") {
     return res.status(400).json({
       success: false,
-      message: "Invalid Event ID",
+      message: "event has confirmed bookings ",
     });
   }
-  const result = await eventsService.deleteEvents(Number(id));
-  if (result.rowCount === 0) {
+  if (result.status === "not_found") {
     return res.status(404).json({
       success: false,
-      message: "Event Not Found",
+      message: "event not found",
     });
   }
   return res.status(200).json({
