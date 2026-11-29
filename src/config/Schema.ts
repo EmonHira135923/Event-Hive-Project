@@ -76,7 +76,10 @@ ON events.organizer_id = users.id
 WHERE events.id = $1
 `;
 
-
+const deleteEventQuery = `
+DELETE FROM events
+WHERE id = $1
+`;
 
 export const Schema = {
   startDBQuery,
@@ -89,4 +92,5 @@ export const Schema = {
   getAllEventsQuery,
   searchGetAllEventsQuery,
   getSingleEventQuery,
+  deleteEventQuery,
 };

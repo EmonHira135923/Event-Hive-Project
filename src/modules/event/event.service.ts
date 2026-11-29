@@ -49,7 +49,7 @@ const updateEventsFromDB = async (
   organizerId: number,
 ) => {
   const eventResult = await pool.query(
-    "SELECT organizer_id, total_seats, available_seats FROM events WHERE id = $1",
+    "SELECT organizer_id FROM events WHERE id = $1",
     [id],
   );
 
@@ -81,18 +81,6 @@ const updateEventsFromDB = async (
     }
   }
 
-  if ("total_seats" in payload) {
-    const availableSeats =
-      Number(payload.total_seats) -
-      (Number(event.total_seats) - Number(event.available_seats));
-    if (availableSeats < 0) {
-      return { status: "insufficient_seats" as const };
-    }
-
-    values.push(availableSeats);
-    setParts.push(`available_seats = $${values.length}`);
-  }
-
   values.push(id);
   values.push(organizerId);
 
@@ -104,7 +92,15 @@ const updateEventsFromDB = async (
   `;
 
   const result = await pool.query(query, values);
+  if (result.rowCount === 0) {
+    return { status: "not_found" as const };
+  }
   return { status: "updated" as const, result };
+};
+
+const deleteEvents = async (id: Number) => {
+  const result = await pool.query(Schema.deleteEventQuery, [id]);
+  return result;
 };
 
 export const eventsService = {
@@ -112,4 +108,5 @@ export const eventsService = {
   getEventFromDB,
   getSingleEventsFromDB,
   updateEventsFromDB,
+  deleteEvents,
 };
