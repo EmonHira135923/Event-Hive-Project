@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import { eventsService } from "./event.service";
+
 const createEvents: RequestHandler = async (req, res) => {
   try {
     const eventData = {
@@ -91,7 +92,8 @@ const getSingleEvents: RequestHandler = async (req, res) => {
       data: eventData,
     });
   } catch (error: unknown) {
-    const err = error instanceof Error ? error.message : "Internal Server Error";
+    const err =
+      error instanceof Error ? error.message : "Internal Server Error";
     res.status(500).json({
       success: false,
       message: err,
@@ -99,4 +101,54 @@ const getSingleEvents: RequestHandler = async (req, res) => {
   }
 };
 
-export const eventController = { createEvents, getAllEvents, getSingleEvents };
+const updateEvents: RequestHandler = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const updateResult = await eventsService.updateEventsFromDB(
+      req.body,
+      id,
+      Number(req.user!.id),
+    );
+
+    if (updateResult.status === "not_found") {
+      return res.status(404).json({
+        success: false,
+        message: "Event Not Found",
+      });
+    }
+
+    if (updateResult.status === "forbidden") {
+      return res.status(403).json({
+        success: false,
+        message: "Only the event organizer can update this event",
+      });
+    }
+
+    if (updateResult.status === "insufficient_seats") {
+      return res.status(400).json({
+        success: false,
+        message: "Total seats cannot be lower than tickets already sold",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Event updated successfully",
+      data: updateResult.result.rows,
+    });
+  } catch (error: unknown) {
+    const err =
+      error instanceof Error ? error.message : "Internal Server Error";
+    res.status(500).json({
+      success: false,
+      message: err,
+    });
+  }
+};
+
+export const eventController = {
+  createEvents,
+  getAllEvents,
+  getSingleEvents,
+  updateEvents,
+};

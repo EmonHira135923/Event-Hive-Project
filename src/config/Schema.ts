@@ -77,6 +77,7 @@ WHERE events.id = $1
 `;
 
 
+
 export const Schema = {
   startDBQuery,
   userTableQuery,
