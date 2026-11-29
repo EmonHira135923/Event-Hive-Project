@@ -81,6 +81,26 @@ DELETE FROM events
 WHERE id = $1
 `;
 
+const createBookingsQuery = `
+INSERT INTO bookings(event_id,attendee_id,tickets_booked,total_price,status)
+VALUES($1,$2,$3,$4,$5)
+RETURNING *;
+`;
+
+const findEventByID = `
+SELECT * FROM events
+WHERE id = $1
+`;
+
+const updateAvailableSeats = `
+  UPDATE events
+  SET
+    available_seats = available_seats - $1,
+    updated_at = NOW()
+  WHERE id = $2
+  RETURNING *;
+`;
+
 export const Schema = {
   startDBQuery,
   userTableQuery,
@@ -93,4 +113,7 @@ export const Schema = {
   searchGetAllEventsQuery,
   getSingleEventQuery,
   deleteEventQuery,
+  createBookingsQuery,
+  findEventByID,
+  updateAvailableSeats,
 };

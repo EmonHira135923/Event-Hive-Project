@@ -12,6 +12,13 @@ const globalErrorHandler = (
   let message = err.message || "Internal Server Error";
   let errDetails = err;
 
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid JSON format",
+    });
+  }
+
   res.status(statusCode).send({
     message,
     error: errDetails,

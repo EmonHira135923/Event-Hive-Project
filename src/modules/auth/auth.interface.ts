@@ -4,7 +4,7 @@ export interface IUser {
   name: string;
   email: string;
   password: string;
-  role?: userRole;
+  role: userRole;
   created_at?: Date;
   updated_at?: Date;
 }
