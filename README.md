@@ -1,77 +1,95 @@
 # EventHive API
 
-A TypeScript and PostgreSQL API for organizing events, reserving tickets, and managing bookings. Attendees can browse events and manage their bookings; organizers can create and manage their own events.
+A REST API for organizing events, reserving tickets, and managing bookings, built with **TypeScript**, **Express 5**, and **PostgreSQL**.
 
+Attendees can browse events and manage their bookings. Organizers can also create and manage their own events.
+
+**[Live API](https://event-hive-api-three.vercel.app/)** · **[GitHub Repository](https://github.com/EmonHira135923/Event-Hive-Project)** · **[Interview Video](https://drive.google.com/drive/folders/14jnXlbSASljDw22RkDeb8s8JpZn6r1fa?usp=drive_link)**
+
+> [!IMPORTANT]
 > API paths, HTTP methods, access rules, request keys, and response shapes are part of the assignment contract and should not be changed.
 
-## Project links
+---
 
-- **GitHub repository:** [Event-Hive-Project](https://github.com/EmonHira135923/Event-Hive-Project)
-- **Live API:** Add the deployment URL here.
-- **Interview video:** Add the public video URL here.
+## Table of Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [Project Structure](#project-structure)
+- [Roles and Permissions](#roles-and-permissions)
+- [API Reference](#api-reference)
+  - [Overview](#overview)
+  - [Authentication](#authentication)
+  - [Response Format](#response-format)
+  - [Auth Endpoints](#auth-endpoints)
+  - [Event Endpoints](#event-endpoints)
+  - [Booking Endpoints](#booking-endpoints)
+- [Database Schema](#database-schema)
+- [Deployment](#deployment)
+- [Interview Video](#interview-video)
+- [Submission Checklist](#submission-checklist)
+
+---
 
 ## Features
 
-- Sign up and log in with hashed passwords and JWT authentication.
-- Public event list, search, and detail endpoints.
-- Organizer-only event creation, update, and deletion.
-- Ticket booking with seat availability and price checks.
-- View and cancel your own bookings.
-- Centralized error responses.
+- **Secure authentication:** hashed passwords and JWT-based sessions
+- **Role-based access control:** separate attendee and organizer permissions
+- **Event discovery:** public event list, search, and detail endpoints
+- **Event management:** organizer-only creation, update, and deletion
+- **Ticket booking:** seat availability and price checks
+- **Booking management:** view and cancel your own bookings
+- **Consistent errors:** centralized error responses
 
-## Technology
+## Tech Stack
 
-- Node.js 22.x or 24.x
-- TypeScript with strict mode
-- Express 5
-- PostgreSQL with `pg`
-- `bcrypt` and `jsonwebtoken`
+| Layer | Technology |
+| --- | --- |
+| Runtime | Node.js 22.x or 24.x |
+| Language | TypeScript (strict mode) |
+| Framework | Express 5 |
+| Database | PostgreSQL with `pg` |
+| Authentication | `jsonwebtoken` |
+| Password hashing | `bcrypt` |
 
-## Project structure
+---
 
-```text
-src/
-  app.ts
-  server.ts
-  config/
-    db.ts
-    env.ts
-    Schema.ts
-  middleware/
-    auth.middleware.ts
-    error.middleware.ts
-  modules/
-    auth/
-    event/
-    booking/
-  types/
-  utils/
-```
+## Getting Started
 
-Each feature module contains its route, controller, service, and related files.
-
-## Roles
-
-- **Attendee:** browse and search public events, book tickets, view booking history, and cancel their own bookings.
-- **Organizer:** attendee actions, except booking their own events; create, update, and delete their own events.
-
-All events are public; there is no draft or published state.
-
-## Getting started
-
-### Requirements
+### Prerequisites
 
 - Node.js 22.x or 24.x
 - PostgreSQL
 
-### Install and configure
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/EmonHira135923/Event-Hive-Project.git
+cd Event-Hive-Project
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure environment variables
+
+Create a `.env` file from the example:
 
 ```powershell
-npm install
+# Windows (PowerShell)
 Copy-Item .env.example .env
 ```
 
-Open `.env` and set your PostgreSQL connection string and a private JWT secret:
+```bash
+# macOS / Linux
+cp .env.example .env
+```
+
+Then set your PostgreSQL connection string and a private JWT secret:
 
 ```env
 PORT=5000
@@ -80,15 +98,82 @@ JWT_SECRET=replace_with_a_long_random_secret
 JWT_EXPIRES_IN=7d
 ```
 
-Start the development server:
+| Variable | Description |
+| --- | --- |
+| `PORT` | Port the server listens on |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET` | Private key used to sign tokens |
+| `JWT_EXPIRES_IN` | Token lifetime, for example `7d` |
 
-```powershell
+### 4. Start the development server
+
+```bash
 npm run dev
 ```
 
-The server initializes the database tables when it starts. The local API base URL is `http://localhost:5000`.
+The server initializes the database tables on startup. The local base URL is `http://localhost:5000`.
 
-## Authentication
+---
+
+## Project Structure
+
+```text
+src/
+├── app.ts
+├── server.ts
+├── config/
+│   ├── db.ts
+│   ├── env.ts
+│   └── Schema.ts
+├── middleware/
+│   ├── auth.middleware.ts
+│   └── error.middleware.ts
+├── modules/
+│   ├── auth/
+│   ├── event/
+│   └── booking/
+├── types/
+└── utils/
+```
+
+Each feature module contains its route, controller, service, and related files.
+
+---
+
+## Roles and Permissions
+
+| Action | Public | Attendee | Organizer |
+| --- | :---: | :---: | :---: |
+| Browse and search events | ✅ | ✅ | ✅ |
+| Book tickets | ❌ | ✅ | ✅ (not own events) |
+| View and cancel own bookings | ❌ | ✅ | ✅ |
+| Create events | ❌ | ❌ | ✅ |
+| Update and delete events | ❌ | ❌ | ✅ (own events only) |
+
+All events are public; there is no draft or published state.
+
+---
+
+## API Reference
+
+**Base path:** `/api/v1`
+
+### Overview
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/signup` | Public | [Register a user](#register) |
+| `POST` | `/api/v1/auth/login` | Public | [Log in](#log-in) |
+| `POST` | `/api/v1/events` | Organizer | [Create an event](#create-an-event) |
+| `GET` | `/api/v1/events` | Public | [List and search events](#list-and-search-events) |
+| `GET` | `/api/v1/events/:id` | Public | [Get one event](#get-one-event) |
+| `PATCH` | `/api/v1/events/:id` | Event owner | [Update an event](#update-an-event) |
+| `DELETE` | `/api/v1/events/:id` | Event owner | [Delete an event](#delete-an-event) |
+| `POST` | `/api/v1/bookings` | Authenticated | [Book tickets](#book-tickets) |
+| `GET` | `/api/v1/bookings` | Authenticated | [Get your bookings](#get-your-bookings) |
+| `PATCH` | `/api/v1/bookings/:id/cancel` | Booking owner | [Cancel a booking](#cancel-a-booking) |
+
+### Authentication
 
 Protected endpoints accept either authorization header format:
 
@@ -100,13 +185,43 @@ Authorization: Bearer <JWT_TOKEN>
 Authorization: <JWT_TOKEN>
 ```
 
-The token contains the user's `id` and `role`. The supported roles are `attendee` and `organizer`.
+The token contains the user's `id` and `role`. Supported roles are `attendee` and `organizer`.
 
-## API reference
+### Response Format
 
-Base path: `/api/v1`
+**Success**
 
-### Authentication
+```json
+{
+  "success": true,
+  "message": "Operation description",
+  "data": {}
+}
+```
+
+**Error**
+
+```json
+{
+  "success": false,
+  "message": "Validation Error"
+}
+```
+
+| Status | Meaning |
+| --- | --- |
+| `200` | Successful read, update, or delete |
+| `201` | Resource created |
+| `400` | Validation failure or rejected request |
+| `401` | Missing, malformed, expired, or invalid token, or invalid login credentials |
+| `403` | Valid token with insufficient permissions |
+| `404` | Resource not found |
+| `409` | Conflict with the current state |
+| `500` | Unexpected server error (raw SQL errors are never sent to clients) |
+
+---
+
+### Auth Endpoints
 
 #### Register
 
@@ -114,8 +229,11 @@ Base path: `/api/v1`
 POST /api/v1/auth/signup
 ```
 
-Public. `role` is optional and defaults to `attendee`.
-The accepted roles are `attendee` and `organizer`.
+**Access:** Public
+
+`role` is optional and defaults to `attendee`. Accepted values are `attendee` and `organizer`.
+
+**Request body**
 
 ```json
 {
@@ -126,7 +244,7 @@ The accepted roles are `attendee` and `organizer`.
 }
 ```
 
-Returns `201 Created` with the new user. The password is never included in the response.
+**Response:** `201 Created`. The password is never included.
 
 ```json
 {
@@ -143,7 +261,10 @@ Returns `201 Created` with the new user. The password is never included in the r
 }
 ```
 
-Errors: `400` validation failure; `409` email already registered.
+| Error | Cause |
+| --- | --- |
+| `400` | Validation failure |
+| `409` | Email already registered |
 
 #### Log in
 
@@ -151,7 +272,9 @@ Errors: `400` validation failure; `409` email already registered.
 POST /api/v1/auth/login
 ```
 
-Public.
+**Access:** Public
+
+**Request body**
 
 ```json
 {
@@ -160,7 +283,7 @@ Public.
 }
 ```
 
-Returns `200 OK` with a JWT and public user details.
+**Response:** `200 OK` with a JWT and public user details.
 
 ```json
 {
@@ -178,9 +301,14 @@ Returns `200 OK` with a JWT and public user details.
 }
 ```
 
-Errors: `400` validation failure; `401` invalid email or password (the message is the same for either case).
+| Error | Cause |
+| --- | --- |
+| `400` | Validation failure |
+| `401` | Invalid email or password (same message for either case) |
 
-### Events
+---
+
+### Event Endpoints
 
 #### Create an event
 
@@ -188,8 +316,14 @@ Errors: `400` validation failure; `401` invalid email or password (the message i
 POST /api/v1/events
 ```
 
-Organizer only. The organizer ID is taken from the JWT, not the request body.
-All fields in the example are required. `total_seats` must be greater than zero and `price` must be zero or greater.
+**Access:** Organizer only
+
+- All fields below are required.
+- `total_seats` must be greater than zero.
+- `price` must be zero or greater.
+- The organizer ID is taken from the JWT, not the request body.
+
+**Request body**
 
 ```json
 {
@@ -203,7 +337,7 @@ All fields in the example are required. `total_seats` must be greater than zero 
 }
 ```
 
-Returns `201 Created`. `available_seats` is initialized to `total_seats`.
+**Response:** `201 Created`. `available_seats` is initialized to `total_seats`.
 
 ```json
 {
@@ -226,7 +360,11 @@ Returns `201 Created`. `available_seats` is initialized to `total_seats`.
 }
 ```
 
-Errors: `400` validation failure; `401` missing or invalid token; `403` caller is not an organizer.
+| Error | Cause |
+| --- | --- |
+| `400` | Validation failure |
+| `401` | Missing or invalid token |
+| `403` | Caller is not an organizer |
 
 #### List and search events
 
@@ -235,7 +373,13 @@ GET /api/v1/events
 GET /api/v1/events?search=TypeScript
 ```
 
-Public. Search is a case-insensitive partial match on the event title or description. Results are ordered newest first. An empty result returns `200 OK` with `"data": []`.
+**Access:** Public
+
+- `search` is a case-insensitive partial match on the event title or description.
+- Results are ordered newest first.
+- An empty result returns `200 OK` with `"data": []`.
+
+**Response:** `200 OK`
 
 ```json
 {
@@ -266,7 +410,9 @@ Public. Search is a case-insensitive partial match on the event title or descrip
 GET /api/v1/events/:id
 ```
 
-Public. The response includes the event and organizer details.
+**Access:** Public
+
+**Response:** `200 OK` with the event and organizer details.
 
 ```json
 {
@@ -294,7 +440,10 @@ Public. The response includes the event and organizer details.
 }
 ```
 
-Errors: `400` invalid ID; `404` event not found.
+| Error | Cause |
+| --- | --- |
+| `400` | Invalid ID |
+| `404` | Event not found |
 
 #### Update an event
 
@@ -302,7 +451,11 @@ Errors: `400` invalid ID; `404` event not found.
 PATCH /api/v1/events/:id
 ```
 
-Only the organizer who created the event may update it. Send at least one of these fields: `title`, `description`, `category`, `date`, `location`, `total_seats`, `price`.
+**Access:** Only the organizer who created the event
+
+Send at least one of: `title`, `description`, `category`, `date`, `location`, `total_seats`, `price`.
+
+**Request body**
 
 ```json
 {
@@ -311,11 +464,21 @@ Only the organizer who created the event may update it. Send at least one of the
 }
 ```
 
-Only supplied fields are updated. When `total_seats` changes, `available_seats` is recalculated as the new total minus confirmed tickets sold. If the new total is below the number already sold, the request is rejected with `400`. A price change does not change existing bookings' `total_price`.
+**Rules**
 
-Returns `200 OK` with the updated event.
+- Only supplied fields are updated.
+- When `total_seats` changes, `available_seats` is recalculated as the new total minus confirmed tickets sold.
+- A new total below the number already sold is rejected with `400`.
+- A price change does not affect the `total_price` of existing bookings.
 
-Errors: `400` validation failure, empty body, or `total_seats` below tickets sold; `401` missing or invalid token; `403` not the owner; `404` event not found.
+**Response:** `200 OK` with the updated event.
+
+| Error | Cause |
+| --- | --- |
+| `400` | Validation failure, empty body, or `total_seats` below tickets sold |
+| `401` | Missing or invalid token |
+| `403` | Caller is not the owner |
+| `404` | Event not found |
 
 #### Delete an event
 
@@ -323,9 +486,11 @@ Errors: `400` validation failure, empty body, or `total_seats` below tickets sol
 DELETE /api/v1/events/:id
 ```
 
-Only the organizer who created the event may delete it. An event with confirmed bookings cannot be deleted. Cancelled bookings are removed with the event.
+**Access:** Only the organizer who created the event
 
-Returns `200 OK`:
+An event with confirmed bookings cannot be deleted. Cancelled bookings are removed with the event.
+
+**Response:** `200 OK`
 
 ```json
 {
@@ -335,9 +500,16 @@ Returns `200 OK`:
 }
 ```
 
-Errors: `400` event has confirmed bookings; `401` missing or invalid token; `403` not the owner; `404` event not found.
+| Error | Cause |
+| --- | --- |
+| `400` | Event has confirmed bookings |
+| `401` | Missing or invalid token |
+| `403` | Caller is not the owner |
+| `404` | Event not found |
 
-### Bookings
+---
+
+### Booking Endpoints
 
 #### Book tickets
 
@@ -345,8 +517,9 @@ Errors: `400` event has confirmed bookings; `401` missing or invalid token; `403
 POST /api/v1/bookings
 ```
 
-Attendee or organizer. An organizer cannot book their own event.
-`tickets_booked` must be greater than zero.
+**Access:** Attendee or organizer (organizers cannot book their own events)
+
+**Request body**
 
 ```json
 {
@@ -355,9 +528,9 @@ Attendee or organizer. An organizer cannot book their own event.
 }
 ```
 
-The API checks event existence, ownership, event date, and available seats. It calculates `total_price` from the event price and ticket count.
+`tickets_booked` must be greater than zero. The API checks event existence, ownership, event date, and available seats, then calculates `total_price` from the event price and ticket count.
 
-Returns `201 Created`:
+**Response:** `201 Created`
 
 ```json
 {
@@ -376,7 +549,12 @@ Returns `201 Created`:
 }
 ```
 
-Errors: `400` validation failure, insufficient seats, or event already passed; `401` missing or invalid token; `403` organizer booking own event; `404` event not found.
+| Error | Cause |
+| --- | --- |
+| `400` | Validation failure, insufficient seats, or event already passed |
+| `401` | Missing or invalid token |
+| `403` | Organizer booking their own event |
+| `404` | Event not found |
 
 #### Get your bookings
 
@@ -384,7 +562,11 @@ Errors: `400` validation failure, insufficient seats, or event already passed; `
 GET /api/v1/bookings
 ```
 
-Any authenticated user. Returns only that user's bookings, newest first. An empty list returns `200 OK` with `"data": []`.
+**Access:** Any authenticated user
+
+Returns only the caller's bookings, newest first. An empty list returns `200 OK` with `"data": []`.
+
+**Response:** `200 OK`
 
 ```json
 {
@@ -408,7 +590,9 @@ Any authenticated user. Returns only that user's bookings, newest first. An empt
 }
 ```
 
-Errors: `401` missing or invalid token.
+| Error | Cause |
+| --- | --- |
+| `401` | Missing or invalid token |
 
 #### Cancel a booking
 
@@ -416,9 +600,11 @@ Errors: `401` missing or invalid token.
 PATCH /api/v1/bookings/:id/cancel
 ```
 
-An authenticated attendee or organizer may cancel their own booking. A cancelled booking returns its seats to the event.
+**Access:** An authenticated attendee or organizer, for their own booking
 
-Returns `200 OK` with the cancelled booking:
+A cancelled booking returns its seats to the event.
+
+**Response:** `200 OK` with the cancelled booking.
 
 ```json
 {
@@ -437,48 +623,78 @@ Returns `200 OK` with the cancelled booking:
 }
 ```
 
-Errors: `400` invalid ID or event already passed; `401` missing or invalid token; `403` booking belongs to another user; `404` booking not found; `409` already cancelled.
-
-## Database overview
-
-The database has three tables:
-
-| Table | Fields and rules |
+| Error | Cause |
 | --- | --- |
-| `users` | `id` primary key; required `name`, unique required `email`, required hashed `password`, required `role` (`attendee` or `organizer`, default `attendee`), `created_at`, and `updated_at`. |
-| `events` | `id` primary key; required `title`, `description`, `category`, `date`, and `location`; `total_seats` greater than zero; `available_seats` from zero through `total_seats`; non-negative `price` with two decimal places; required `organizer_id` referencing `users.id`; timestamps. |
-| `bookings` | `id` primary key; required `event_id` referencing `events.id` and `attendee_id` referencing `users.id`; `tickets_booked` greater than zero; required `total_price`; required `status` (`confirmed` or `cancelled`, default `confirmed`); timestamps. |
+| `400` | Invalid ID or event already passed |
+| `401` | Missing or invalid token |
+| `403` | Booking belongs to another user |
+| `404` | Booking not found |
+| `409` | Booking already cancelled |
 
-The schema enforces required fields, unique emails, role/status values, positive seat and ticket counts, non-negative prices, and foreign-key relationships. `total_price` is calculated from the ticket count and event price when a booking is created. Timestamps are set on insert and refreshed on updates. Cancelled bookings are removed when their event is deleted; events with confirmed bookings cannot be deleted. The application creates these tables at startup.
+---
 
-For organizer/event and booking/event details, related data may be returned using a SQL `JOIN` or separate queries combined by the application.
+## Database Schema
 
-## Standard responses
+The application creates three tables at startup.
 
-Success responses use this shape:
+### `users`
 
-```json
-{
-  "success": true,
-  "message": "Operation description",
-  "data": {}
-}
-```
+| Field | Rules |
+| --- | --- |
+| `id` | Primary key |
+| `name` | Required |
+| `email` | Required, unique |
+| `password` | Required, hashed |
+| `role` | Required, `attendee` (default) or `organizer` |
+| `created_at`, `updated_at` | Timestamps |
 
-Error responses use `success: false` and a message:
+### `events`
 
-```json
-{
-  "success": false,
-  "message": "Validation Error"
-}
-```
+| Field | Rules |
+| --- | --- |
+| `id` | Primary key |
+| `title`, `description`, `category` | Required |
+| `date`, `location` | Required |
+| `total_seats` | Greater than zero |
+| `available_seats` | From zero through `total_seats` |
+| `price` | Non-negative, two decimal places |
+| `organizer_id` | Required, references `users.id` |
+| `created_at`, `updated_at` | Timestamps |
 
-The API uses `200` for successful reads/updates/deletes, `201` for successful creation, and the error status codes listed for each endpoint. Missing, malformed, expired, or invalid tokens return `401`; a valid token with insufficient permissions returns `403`. For resource IDs, a missing resource returns `404`. Unexpected failures return `500 Internal Server Error`; raw SQL errors are not sent to clients.
+### `bookings`
 
-## Interview video
+| Field | Rules |
+| --- | --- |
+| `id` | Primary key |
+| `event_id` | Required, references `events.id` |
+| `attendee_id` | Required, references `users.id` |
+| `tickets_booked` | Greater than zero |
+| `total_price` | Required, calculated at booking time |
+| `status` | Required, `confirmed` (default) or `cancelled` |
+| `created_at`, `updated_at` | Timestamps |
 
-Record answers to any two questions below. Keep each answer between 2 and 4 minutes, record in landscape with your face visible, and upload the video to Google Drive or YouTube as an accessible link.
+### Data integrity
+
+- The schema enforces required fields, unique emails, role and status values, positive seat and ticket counts, non-negative prices, and foreign-key relationships.
+- Timestamps are set on insert and refreshed on updates.
+- Events with confirmed bookings cannot be deleted. Cancelled bookings are removed when their event is deleted.
+- Related organizer and event details may be fetched with a SQL `JOIN` or with separate queries combined by the application.
+
+---
+
+## Deployment
+
+The live API is available at **https://event-hive-api-three.vercel.app/**.
+
+The assignment specifies deployment on Render, Railway, or Vercel, with PostgreSQL hosted on NeonDB, Supabase, or Aiven.
+
+---
+
+## Interview Video
+
+**[Watch the interview video](https://drive.google.com/drive/folders/14jnXlbSASljDw22RkDeb8s8JpZn6r1fa?usp=drive_link)**
+
+Requirements: answer any two of the questions below, 2 to 4 minutes each, recorded in landscape with your face visible, and uploaded to Google Drive or YouTube as an accessible link.
 
 1. How does JWT authentication work, and how should Express middleware verify tokens?
 2. How does role-based access control separate organizer and attendee permissions?
@@ -486,26 +702,4 @@ Record answers to any two questions below. Keep each answer between 2 and 4 minu
 4. What is PostgreSQL connection pooling, and why use `pg.Pool`?
 5. How does centralized error middleware handle application errors?
 
-**Public video URL:** Add your link here.
-
-## Submission checklist
-
-- [ ] Public GitHub repository: [Event-Hive-Project](https://github.com/EmonHira135923/Event-Hive-Project)
-- [ ] Add the live deployment URL.
-- [ ] Add the public interview video URL.
-- [ ] Prepare the database schema file required by the assignment.
-- [ ] Confirm public links work when opened in a private browser window.
-- [ ] Keep at least 10 meaningful commits showing project progress.
-
-The assignment specifies deployment on Render, Railway, or Vercel, with PostgreSQL hosted on NeonDB, Supabase, or Aiven.
-
-## Assignment schedule
-
-- Release: November 26, 2026 at 8:00 PM.
-- 60-mark deadline: December 2, 2026 at 11:59 PM.
-- 50-mark deadline: December 3, 2026 at 11:59 PM.
-- 30-mark period: after December 3, 2026 at 11:59 PM until before December 24, 2026 at 11:59 PM.
-
-## Academic integrity
-
-Submit your own work. Be prepared to explain the code. Do not copy repositories or read AI-generated or pre-written interview answers verbatim.
+---
